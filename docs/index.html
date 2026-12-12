@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mera | Private AI on Any CPU</title>
+  <meta name="description" content="Mera - Private AI on Any CPU. Fine-tune Qwen 2.5, Llama 3 and Mistral models with 3B to 8B parameters on standard CPU servers. No GPU, data stays local, GGUF export.">
+  <meta name="color-scheme" content="dark">
+  <style>
+    :root {
+      --graphite: #16191d;
+      --panel: #1d2126;
+      --rule: #2e343c;
+      --text: #d8dde3;
+      --muted: #8d96a0;
+      --amber: #f0b343;
+      --amber-dim: #a67b2c;
+      --teal: #62b5a3;
+      --coral: #e8735f;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --measure: 68ch;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--graphite);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 17px;
+      line-height: 1.55;
+    }
+    a { color: var(--amber); text-underline-offset: 3px; }
+    a:hover { color: #ffd27a; }
+    :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+    code { font-family: var(--mono); font-size: 0.9em; color: #f3d9a4; }
+
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+
+    .site-header { border-bottom: 1px solid var(--rule); }
+    .site-header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; color: var(--text); text-decoration: none; }
+    .beta-badge { font-size: 0.78rem; font-weight: 600; color: var(--graphite); background: var(--amber); padding: 2px 9px; border-radius: 3px; }
+    .header-links { display: flex; gap: 22px; font-size: 0.95rem; }
+    .header-links a { color: var(--muted); text-decoration: none; }
+    .header-links a:hover { color: var(--text); }
+
+    .hero { padding-top: 72px; padding-bottom: 40px; }
+    .hero h1 {
+      margin: 0;
+      max-width: 17ch;
+      font-size: clamp(2.2rem, 5.2vw, 3.7rem);
+      line-height: 1.04;
+      letter-spacing: -0.028em;
+      font-weight: 750;
+      color: #f1f3f5;
+    }
+    .hero p.lede { max-width: var(--measure); margin: 24px 0 0; font-size: 1.14rem; color: #b9c1ca; }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; margin-top: 32px; }
+
+    .button {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 46px; padding: 0 22px;
+      border: 1px solid var(--amber); border-radius: 4px;
+      background: var(--amber); color: #1a1407;
+      font: 600 1rem/1 var(--sans); text-decoration: none; cursor: pointer;
+    }
+    .button:hover { background: #ffc65e; color: #1a1407; }
+    .button[disabled] { opacity: 0.6; cursor: progress; }
+    .button.secondary { background: transparent; color: var(--amber); }
+    .button.secondary:hover { background: rgba(240, 179, 67, 0.08); }
+    .text-link { color: var(--muted); }
+
+    .terminal {
+      margin: 48px 0 0;
+      background: #101215;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .terminal-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 16px; border-bottom: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; }
+    .terminal pre {
+      margin: 0; padding: 20px 20px 24px;
+      overflow-x: auto;
+      font-family: var(--mono); font-size: 0.86rem; line-height: 1.6;
+      color: #c4ccd4;
+    }
+    .terminal .prompt { color: var(--amber); }
+    .terminal .cmd { color: #f4f5f6; }
+    .terminal .fail { color: var(--coral); }
+    .terminal .ok { color: var(--teal); }
+    .terminal .bar { color: var(--amber); }
+    .terminal .dim { color: #6f7883; }
+    .terminal-note { margin: 10px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+    .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 72px 0 0; border-top: 1px solid var(--rule); }
+    .fact { padding: 28px 28px 8px 0; }
+    .fact + .fact { padding-left: 28px; border-left: 1px solid var(--rule); }
+    .fact h2 { margin: 0 0 10px; font-size: 1.15rem; line-height: 1.3; letter-spacing: -0.01em; color: #f1f3f5; }
+    .fact p { margin: 0; color: #aeb6bf; font-size: 0.98rem; }
+
+    .get-key { margin: 64px 0 0; padding: 56px 0 72px; border-top: 1px solid var(--rule); }
+    .get-key .grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: start; }
+    .get-key h2 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.2rem); letter-spacing: -0.02em; line-height: 1.15; color: #f1f3f5; }
+    .get-key .intro p { margin: 16px 0 0; color: #b9c1ca; max-width: 46ch; }
+    .terms { margin: 22px 0 0; padding: 0; list-style: none; color: #aeb6bf; font-size: 0.96rem; }
+    .terms li { padding: 9px 0; border-top: 1px solid var(--rule); }
+    .terms li:last-child { border-bottom: 1px solid var(--rule); }
+
+    .panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 28px; }
+    .field { margin: 0 0 20px; }
+    .field label { display: block; margin: 0 0 7px; font-weight: 600; font-size: 0.96rem; }
+    .field input {
+      width: 100%; min-height: 46px; padding: 10px 12px;
+      background: #121518; color: var(--text);
+      border: 1px solid #3a414a; border-radius: 4px;
+      font: 1rem/1.3 var(--sans);
+    }
+    .field input:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; border-color: var(--amber); }
+    .field input[aria-invalid="true"] { border-color: var(--coral); }
+    .field .hint { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .field .error { margin: 6px 0 0; font-size: 0.88rem; color: var(--coral); }
+    .form-status { margin: 16px 0 0; min-height: 1.5em; font-size: 0.95rem; }
+    .form-status.error { color: var(--coral); }
+    .form-status.busy { color: var(--muted); }
+
+    .result h3 { margin: 0; font-size: 1.2rem; color: var(--teal); }
+    .result p { margin: 10px 0 0; color: #b9c1ca; font-size: 0.96rem; }
+    .key-value {
+      margin: 16px 0 0; padding: 14px 16px;
+      background: #101215; border: 1px solid var(--amber-dim); border-radius: 4px;
+      font-family: var(--mono); font-size: 1.02rem; color: var(--amber);
+      overflow-wrap: anywhere; user-select: all;
+    }
+    .commands {
+      margin: 18px 0 0; padding: 16px;
+      background: #101215; border: 1px solid var(--rule); border-radius: 4px;
+      font-family: var(--mono); font-size: 0.86rem; line-height: 1.7; color: #e6e9ec;
+    }
+    .commands div { padding-left: 2ch; text-indent: -2ch; overflow-wrap: anywhere; }
+    .result-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 18px; }
+    .copy-status { color: var(--teal); font-size: 0.92rem; }
+
+    .site-footer { border-top: 1px solid var(--rule); padding: 28px 0 40px; color: var(--muted); font-size: 0.9rem; }
+    .site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+    [hidden] { display: none !important; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    @media (max-width: 860px) {
+      .facts { grid-template-columns: 1fr; }
+      .fact, .fact + .fact { padding: 22px 0; border-left: 0; }
+      .fact + .fact { border-top: 1px solid var(--rule); }
+      .get-key .grid { grid-template-columns: 1fr; gap: 32px; }
+    }
+    @media (max-width: 520px) {
+      .grid > *, .panel { min-width: 0; overflow-wrap: anywhere; }
+      pre { max-width: 100%; overflow-x: auto; }
+      body { font-size: 16px; }
+      .wrap { padding: 0 18px; }
+      .hero { padding-top: 48px; }
+      .header-links { display: none; }
+      .panel { padding: 20px; }
+      .terminal pre { font-size: 0.78rem; padding: 16px; }
+      .terminal { margin-top: 36px; }
+      .terminal-host { display: none; }
+      .get-key { margin-top: 40px; padding-top: 40px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="#top" aria-label="Mera home"><svg width="38" height="36" viewBox="0 0 64 56" aria-hidden="true">
+        <path fill="#FFFFFF" d="M2 54V12L14 2l18 20L50 2l12 10v42L50 44V20L32 40 14 20v24Z"/>
+        <path fill="#9CA3AF" d="M2 12 14 2v18L2 33ZM50 2l12 10-12 8Z"/>
+        <path fill="#D1D5DB" d="M23 12 32 22l-8 9-9-10ZM41 30l9-10v14l-9 10Z"/>
+        <path fill="#FFFFFF" d="m14 44 8-9 10 11 10-11 8 9-10 11H24Z"/>
+      </svg> MERA <span class="beta-badge">Public Beta</span></a>
+      <nav class="header-links" aria-label="Primary">
+        <a href="#how">How it works</a>
+        <a href="#get-key">Beta key</a>
+        <a href="https://github.com/your-username/zerogpu-tune">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap" aria-labelledby="headline">
+      <h1 id="headline">Private AI on Any CPU</h1>
+      <p class="lede">
+        Fine-tune 3B&ndash;8B models from Qwen&nbsp;2.5, Llama&nbsp;3 and Mistral on your CPU.
+        Plan for 14&ndash;22&nbsp;GB of RAM, depending on precision and context length.
+        Keep your training data local and export the result to GGUF.
+      </p>
+      <div class="hero-actions">
+        <a class="button" href="#get-key">Get a free Beta key</a>
+        <a class="text-link" href="https://github.com/your-username/zerogpu-tune">Read the open-source shell</a>
+      </div>
+
+      <figure class="terminal" aria-label="Example terminal session">
+        <div class="terminal-bar"><span>train-01: ssh session</span><span class="terminal-host">Ubuntu 24.04, 16 cores, 32 GB RAM</span></div>
+<pre><span class="prompt">$</span> <span class="cmd">nvidia-smi</span>
+<span class="fail">No devices were found</span>
+
+<span class="prompt">$</span> <span class="cmd">zerogpu train --model Qwen/Qwen2.5-7B-Instruct --data support_tickets.jsonl --steps 500</span>
+<span class="dim">License   offline token valid for 14 days</span>
+<span class="dim">Model     Qwen2.5-7B-Instruct, 196 projections quantized to INT8</span>
+<span class="dim">Adapters  rank 16 on q/k/v/o/gate/up/down, 40.4M trainable parameters</span>
+Subspace ZO  <span class="bar" id="term-bar">[##########..........]</span> <span id="term-step">250</span>/500   loss 1.912 -&gt; <span id="term-loss">1.384</span>
+RAM  <span class="ok">13.8 / 31.3 GB</span>   peak 15.1 GB   VRAM <span class="ok">0.0 GB</span>   41.2 s/step   ETA <span id="term-eta">2h 52m</span>
+<span class="dim">Web monitor  http://127.0.0.1:8080</span></pre>
+      </figure>
+      <p class="terminal-note">Illustrative session. Step time depends on core count, memory bandwidth and sequence length.</p>
+
+      <div class="facts" id="how">
+        <article class="fact">
+          <h2>Zero GPU hardware</h2>
+          <p>Training runs under <code>torch.no_grad()</code> with no backward pass. Base weights stay frozen in INT8 or INT4, and only rank&nbsp;8&ndash;32 adapters are updated from seed-regenerated perturbations, with <code>lora_alpha = 2 * rank</code>.</p>
+        </article>
+        <article class="fact">
+          <h2>Air-gapped privacy and a 14-day offline token</h2>
+          <p>Datasets, prompts and outputs stay on your server, and the shell that reads them is open source. After one online activation, a signed token keeps working offline for 14 days. Telemetry is a few run statistics and can be switched off.</p>
+        </article>
+        <article class="fact">
+          <h2>Drop-in GGUF and OpenAI-compatible API</h2>
+          <p>Export a merged GGUF for llama.cpp, Ollama or LM Studio, or run <code>zerogpu serve</code> for a local <code>/v1/chat/completions</code> endpoint that existing OpenAI clients can call.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="get-key" id="get-key" aria-labelledby="get-key-title">
+      <div class="wrap grid">
+        <div class="intro">
+          <h2 id="get-key-title">Get a free Beta key</h2>
+          <p>The key is issued immediately and shown once on this page. Use it on the server where you will train.</p>
+          <ul class="terms">
+            <li>Activates up to two machines</li>
+            <li>One key per work email address</li>
+            <li>Works offline for 14 days after each activation</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <form id="key-form" novalidate>
+            <div class="field">
+              <label for="project-name">Startup or project name</label>
+              <input id="project-name" name="project_name" type="text" autocomplete="organization" required minlength="2" maxlength="100" aria-describedby="project-name-error">
+              <p class="error" id="project-name-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="work-email">Work email</label>
+              <input id="work-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" aria-describedby="work-email-hint work-email-error">
+              <p class="hint" id="work-email-hint">Used to prevent duplicate keys. No newsletter.</p>
+              <p class="error" id="work-email-error" hidden></p>
+            </div>
+            <button class="button" id="submit-button" type="submit">Get Beta key</button>
+            <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+          </form>
+
+          <div class="result" id="result" hidden tabindex="-1">
+            <h3>Your Beta key is ready</h3>
+            <p>Save it now; it is not shown again.</p>
+            <div class="key-value" id="beta-key"></div>
+            <p>Run these commands on the training server:</p>
+            <div class="commands" id="commands"></div>
+            <div class="result-actions">
+              <button class="button" id="copy-button" type="button">Copy commands</button>
+              <span class="copy-status" id="copy-status" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Mera 0.1.0b1 Public Beta. The open shell is Apache-2.0; the compute core ships as a compiled module.</span>
+      <a href="https://github.com/your-username/zerogpu-tune">Source and issues</a>
+    </div>
+  </footer>
+
+  <script>
+    const API_BASE_URL = "https://api.your-domain.com";
+
+    (function () {
+      "use strict";
+
+      const form = document.getElementById("key-form");
+      const nameInput = document.getElementById("project-name");
+      const emailInput = document.getElementById("work-email");
+      const submitButton = document.getElementById("submit-button");
+      const statusEl = document.getElementById("form-status");
+      const resultEl = document.getElementById("result");
+      const keyEl = document.getElementById("beta-key");
+      const commandsEl = document.getElementById("commands");
+      const copyButton = document.getElementById("copy-button");
+      const copyStatus = document.getElementById("copy-status");
+      const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+      function setFieldError(input, message) {
+        const errorEl = document.getElementById(input.id + "-error");
+        errorEl.textContent = message || "";
+        errorEl.hidden = !message;
+        input.setAttribute("aria-invalid", message ? "true" : "false");
+      }
+
+      function validate() {
+        const name = nameInput.value.trim();
+        const email = emailInput.value.trim();
+        let firstInvalid = null;
+        if (name.length < 2 || name.length > 100) {
+          setFieldError(nameInput, "Enter a name between 2 and 100 characters.");
+          firstInvalid = firstInvalid || nameInput;
+        } else {
+          setFieldError(nameInput, "");
+        }
+        if (!EMAIL_RE.test(email) || email.length > 254) {
+          setFieldError(emailInput, "Enter a valid email address, for example dev@company.com.");
+          firstInvalid = firstInvalid || emailInput;
+        } else {
+          setFieldError(emailInput, "");
+        }
+        if (firstInvalid) {
+          firstInvalid.focus();
+          return null;
+        }
+        return { name: name, email: email };
+      }
+
+      function setStatus(message, kind) {
+        statusEl.textContent = message;
+        statusEl.className = "form-status" + (kind ? " " + kind : "");
+      }
+
+      function describeHttpError(status, body, retryAfter) {
+        const detail = body && body.detail;
+        if (status === 429) {
+          const minutes = retryAfter ? Math.max(1, Math.ceil(Number(retryAfter) / 60)) : null;
+          return "Too many key requests from this network." + (minutes ? " Try again in " + minutes + " min." : " Try again later.");
+        }
+        if (status === 409 && typeof detail === "string") {
+          return detail;
+        }
+        if (status === 422 && Array.isArray(detail) && detail.length) {
+          return "The key server rejected the form: " + detail.map(function (d) { return d.msg; }).join("; ") + ".";
+        }
+        if (typeof detail === "string") {
+          return "The key server returned an error (HTTP " + status + "): " + detail;
+        }
+        return "The key server returned an error (HTTP " + status + "). Try again in a few minutes.";
+      }
+
+      let commandText = "";
+
+      function buildCommands(key) {
+        return [
+          "pip install zerogpu-tune",
+          "zerogpu init --key " + key,
+          "zerogpu train --model Qwen/Qwen2.5-7B-Instruct --data dataset.jsonl"
+        ];
+      }
+
+      function renderCommands(lines) {
+        commandsEl.textContent = "";
+        lines.forEach(function (line) {
+          const row = document.createElement("div");
+          row.textContent = line;
+          commandsEl.appendChild(row);
+        });
+        commandText = lines.join("\n");
+      }
+
+      async function requestKey(values) {
+        const response = await fetch(API_BASE_URL.replace(/\/+$/, "") + "/api/v1/keys/request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: values.email,
+            project_name: values.name,
+            company_name: values.name
+          })
+        });
+        let body = null;
+        try {
+          body = await response.json();
+        } catch (err) {
+          body = null;
+        }
+        if (!response.ok) {
+          throw new Error(describeHttpError(response.status, body, response.headers.get("Retry-After")));
+        }
+        const key = body && (body.key || body.beta_key);
+        if (typeof key !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(key)) {
+          throw new Error("The key server answered without a key. Try again in a few minutes.");
+        }
+        return key;
+      }
+
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const values = validate();
+        if (!values) {
+          setStatus("", "");
+          return;
+        }
+        if (API_BASE_URL.indexOf("your-domain.com") !== -1) {
+          setStatus("The key server address is not configured yet. Set API_BASE_URL in docs/index.html.", "error");
+          return;
+        }
+        submitButton.disabled = true;
+        submitButton.textContent = "Generating key...";
+        setStatus("Generating key...", "busy");
+        try {
+          const key = await requestKey(values);
+          keyEl.textContent = key;
+          renderCommands(buildCommands(key));
+          form.hidden = true;
+          resultEl.hidden = false;
+          resultEl.focus();
+        } catch (err) {
+          const offline = err instanceof TypeError;
+          setStatus(offline
+            ? "Could not reach the key server at " + API_BASE_URL + ". Check your connection and try again."
+            : err.message, "error");
+        } finally {
+          submitButton.disabled = false;
+          submitButton.textContent = "Get Beta key";
+        }
+      });
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "absolute";
+        area.style.left = "-9999px";
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(area);
+        if (!ok) {
+          throw new Error("copy failed");
+        }
+      }
+
+      copyButton.addEventListener("click", async function () {
+        try {
+          await copyText(commandText);
+          copyStatus.textContent = "Copied";
+        } catch (err) {
+          copyStatus.textContent = "Select the commands and copy them manually.";
+        }
+        window.setTimeout(function () {
+          copyStatus.textContent = "";
+        }, 2500);
+      });
+
+      const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!reduceMotion) {
+        const barEl = document.getElementById("term-bar");
+        const stepEl = document.getElementById("term-step");
+        const lossEl = document.getElementById("term-loss");
+        const etaEl = document.getElementById("term-eta");
+        const target = 250;
+        const start = performance.now();
+        const duration = 2200;
+        const tick = function (now) {
+          const t = Math.min(1, (now - start) / duration);
+          const step = Math.max(1, Math.round(target * t));
+          const filled = Math.round((step / 500) * 20);
+          barEl.textContent = "[" + "#".repeat(filled) + ".".repeat(20 - filled) + "]";
+          stepEl.textContent = String(step);
+          lossEl.textContent = (1.912 - (1.912 - 1.384) * t).toFixed(3);
+          const etaMin = Math.round(((500 - step) * 41.2) / 60);
+          etaEl.textContent = Math.floor(etaMin / 60) + "h " + (etaMin % 60) + "m";
+          if (t < 1) {
+            window.requestAnimationFrame(tick);
+          }
+        };
+        window.requestAnimationFrame(tick);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zerogpu-tune"
+version = "0.1.0b1"
+description = "Mera: local CPU fine-tuning and inference of 3B-8B LLMs without GPUs."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0 AND LicenseRef-Mera-Core"
+license-files = ["LICENSE", "LICENSE-CORE.md"]
+dependencies = [
+    "torch==2.7.1",
+    "transformers>=4.41.0",
+    "safetensors>=0.4.3",
+    "psutil>=5.9.8",
+    "typer>=0.12.3",
+    "rich>=13.7.1",
+    "fastapi==0.141.1",
+    "uvicorn==0.52.1",
+    "pydantic>=2.7.0",
+    "cryptography==50.0.0",
+    "packaging>=23.0",
+]
+
+[project.optional-dependencies]
+server = [
+    "llama-cpp-python>=0.2.90",
+]
+build = [
+    "nuitka==4.4.3",
+    "ordered-set>=4.1.0",
+    "zstandard>=0.22.0",
+    "build>=1.2.1",
+    "wheel>=0.42.0",
+]
+dev = [
+    "ruff==0.17.7",
+    "pytest>=8.2.0",
+    "httpx>=0.27.0",
+]
+
+[project.scripts]
+zerogpu = "open_shell.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["open_shell*", "core_engine*"]
+
+[tool.setuptools.package-data]
+core_engine = ["*.so", "*.pyd"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+extend-exclude = ["dist_stage"]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "I"]
+# typer.Option(...) / Depends(...) in defaults is the Typer and FastAPI idiom.
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"open_shell/report_generator.py" = ["E501"]
+"open_shell/tui_dashboard.py" = ["E501"]
+"open_shell/cli.py" = ["UP007", "UP045"]

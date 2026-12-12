@@ -1,0 +1,22 @@
+[product]
+name = "Mera"
+codename = "zerogpu-tune"
+version = "0.1.0b1"
+
+[defaults]
+rank = 16
+quantization = "int8"
+gguf_quant = "Q4_K_M"
+web_monitor_port = 8080
+serve_port = 8000
+
+[training]
+rank_min = 8
+rank_max = 32
+lora_alpha_multiplier = 2
+model_size_b = [3, 8]
+estimated_ram_gb = [14, 22]
+
+[licensing]
+default_server_url = "https://api.your-domain.com"
+offline_grace_days = 14
